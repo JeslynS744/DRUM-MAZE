@@ -123,10 +123,81 @@
 
   let settings = loadSettings();
   let progress = loadProgress();
+  let isPaused = false;
+  let playerGrid = renderer.findStartCell();
+  let playerVisual = { ...playerGrid };
+  let moveAnim = null;
+  let animFrameId = null;
+
   audio.applySettings(settings);
   renderSettingsUI();
   renderProgressUI();
-  renderer.render();
+  renderer.render(playerVisual);
+
+  function resetPlayerToStart() {
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+    moveAnim = null;
+    playerGrid = renderer.findStartCell();
+    playerVisual = { ...playerGrid };
+    renderer.render(playerVisual);
+  }
+
+  function canMoveTo(col, row) {
+    const grid = renderer.grid;
+    if (row < 0 || row >= grid.length) return false;
+    if (col < 0 || col >= grid[row].length) return false;
+    return grid[row][col] !== window.DrumMaze.CELL.WALL;
+  }
+
+  function animatePlayerMove(fromCol, fromRow, toCol, toRow) {
+    const duration = 140; // ms
+    const startTime = performance.now();
+    moveAnim = { fromCol, fromRow, toCol, toRow, startTime, duration };
+
+    function step(now) {
+      if (!moveAnim) return;
+      const elapsed = now - moveAnim.startTime;
+      const t = Math.min(1, elapsed / moveAnim.duration);
+      // Smooth ease-out cubic
+      const eased = 1 - Math.pow(1 - t, 3);
+
+      playerVisual.col = moveAnim.fromCol + (moveAnim.toCol - moveAnim.fromCol) * eased;
+      playerVisual.row = moveAnim.fromRow + (moveAnim.toRow - moveAnim.fromRow) * eased;
+      renderer.render(playerVisual);
+
+      if (t < 1) {
+        animFrameId = requestAnimationFrame(step);
+      } else {
+        playerVisual.col = moveAnim.toCol;
+        playerVisual.row = moveAnim.toRow;
+        moveAnim = null;
+        animFrameId = null;
+      }
+    }
+
+    animFrameId = requestAnimationFrame(step);
+  }
+
+  function tryMove(dCol, dRow) {
+    if (currentScreen !== "stageScreen" || isPaused || moveAnim) return;
+    // Strictly one cardinal step (no diagonal movement)
+    if (Math.abs(dCol) + Math.abs(dRow) !== 1) return;
+
+    const targetCol = playerGrid.col + dCol;
+    const targetRow = playerGrid.row + dRow;
+
+    if (!canMoveTo(targetCol, targetRow)) {
+      return;
+    }
+
+    const fromCol = playerGrid.col;
+    const fromRow = playerGrid.row;
+    playerGrid = { col: targetCol, row: targetRow };
+    animatePlayerMove(fromCol, fromRow, targetCol, targetRow);
+  }
 
   function showScreen(screenId) {
     Object.entries(screens).forEach(([id, el]) => {
@@ -187,20 +258,20 @@
       await ensureAudio(levelBpm);
       audio.playSfx("click");
       stageTitle.textContent = level === "2" ? "2" : "1";
+      isPaused = false;
       pauseBtn.setAttribute("aria-pressed", "false");
       pauseBtn.textContent = "PAUSE";
       renderer.setLevel(Number(level));
       showScreen("stageScreen");
-      renderer.render();
+      resetPlayerToStart();
     });
   });
 
   // Pause button visual toggle (gameplay logic added later)
   pauseBtn.addEventListener("click", () => {
-    const isPaused = pauseBtn.getAttribute("aria-pressed") === "true";
-    const nextPaused = !isPaused;
-    pauseBtn.setAttribute("aria-pressed", String(nextPaused));
-    pauseBtn.textContent = nextPaused ? "RESUME" : "PAUSE";
+    isPaused = !isPaused;
+    pauseBtn.setAttribute("aria-pressed", String(isPaused));
+    pauseBtn.textContent = isPaused ? "RESUME" : "PAUSE";
   });
 
   // Settings controls
@@ -228,15 +299,34 @@
     updateSettings({ ...CONFIG.defaultSettings }, "Settings reset to defaults.");
   });
 
-  // Escape key navigates back
+  // Keyboard controls: Escape to navigate back, Arrow/WASD to move player
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    if (currentScreen === "stageScreen") {
-      showScreen("levelScreen");
-      audio.startBackgroundBeat(CONFIG.rhythm.bpm);
-    } else if (currentScreen !== "homeScreen") {
-      showScreen("homeScreen");
-      audio.startBackgroundBeat(CONFIG.rhythm.bpm);
+    if (event.key === "Escape") {
+      if (currentScreen === "stageScreen") {
+        showScreen("levelScreen");
+        audio.startBackgroundBeat(CONFIG.rhythm.bpm);
+      } else if (currentScreen !== "homeScreen") {
+        showScreen("homeScreen");
+        audio.startBackgroundBeat(CONFIG.rhythm.bpm);
+      }
+      return;
+    }
+
+    if (currentScreen !== "stageScreen") return;
+
+    const key = event.key.toLowerCase();
+    if (key === "arrowup" || key === "w") {
+      event.preventDefault();
+      tryMove(0, -1);
+    } else if (key === "arrowdown" || key === "s") {
+      event.preventDefault();
+      tryMove(0, 1);
+    } else if (key === "arrowleft" || key === "a") {
+      event.preventDefault();
+      tryMove(-1, 0);
+    } else if (key === "arrowright" || key === "d") {
+      event.preventDefault();
+      tryMove(1, 0);
     }
   });
 })();
