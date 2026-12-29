@@ -241,25 +241,49 @@
     return interaction === "ok" || interaction === "exit";
   }
 
+  function findExitCell() {
+    const grid = renderer.grid;
+    const { EXIT } = window.DrumMaze.CELL;
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < grid[r].length; c++) {
+        if (grid[r][c] === EXIT) return { col: c, row: r };
+      }
+    }
+    return null;
+  }
+
   function pickNextCueDirection() {
-    const validDirs = Object.entries(DIR_DELTAS)
-      .filter(([, { dCol, dRow }]) => canMoveTo(playerGrid.col + dCol, playerGrid.row + dRow))
-      .map(([dir]) => dir);
+    const exit = findExitCell();
+    if (!exit) return null;
 
-    if (validDirs.length === 0) return null;
+    // BFS shortest path from playerGrid to EXIT so cues always guide the player to the exit
+    const startKey = `${playerGrid.col},${playerGrid.row}`;
+    const queue = [{ col: playerGrid.col, row: playerGrid.row, firstDir: null }];
+    const visited = new Set([startKey]);
 
-    // Prefer moving forward instead of immediately backtracking when possible
-    if (validDirs.length > 1 && lastGrid) {
-      const forward = validDirs.filter((dir) => {
-        const { dCol, dRow } = DIR_DELTAS[dir];
-        return playerGrid.col + dCol !== lastGrid.col || playerGrid.row + dRow !== lastGrid.row;
-      });
-      if (forward.length > 0) {
-        return forward[Math.floor(Math.random() * forward.length)];
+    while (queue.length > 0) {
+      const current = queue.shift();
+      if (current.col === exit.col && current.row === exit.row) {
+        return current.firstDir;
+      }
+
+      for (const [dir, { dCol, dRow }] of Object.entries(DIR_DELTAS)) {
+        const nextCol = current.col + dCol;
+        const nextRow = current.row + dRow;
+        const key = `${nextCol},${nextRow}`;
+        if (visited.has(key)) continue;
+        if (!canMoveTo(nextCol, nextRow)) continue;
+
+        visited.add(key);
+        queue.push({
+          col: nextCol,
+          row: nextRow,
+          firstDir: current.firstDir || dir,
+        });
       }
     }
 
-    return validDirs[Math.floor(Math.random() * validDirs.length)];
+    return null;
   }
 
   function scheduleNextCue(delayMs = 450) {
