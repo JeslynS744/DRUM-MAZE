@@ -745,6 +745,26 @@ kbd {
   font-size: 0.9rem;
 }
 
+.cue-feedback {
+  width: 100%;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--cream-muted);
+  letter-spacing: 0.04em;
+  min-height: 1.2em;
+}
+
+.cue-bar--wrong {
+  border-color: var(--coral);
+  box-shadow: 0 0 18px rgba(255, 107, 87, 0.45);
+}
+
+.cue-bar--good {
+  border-color: var(--purple-soft);
+  box-shadow: 0 0 18px rgba(156, 123, 255, 0.35);
+}
+
 /* Responsive */
 @media (max-width: 680px) {
   .level-grid,

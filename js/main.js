@@ -14,6 +14,10 @@
   const howToPlayBtn = document.getElementById("howToPlayBtn");
   const settingsBtn = document.getElementById("settingsBtn");
   const stageTitle = document.getElementById("stageTitle");
+  const hudScore = document.getElementById("hudScore");
+  const hudTimer = document.getElementById("hudTimer");
+  const cueBar = document.getElementById("cueBar");
+  const cueFeedback = document.getElementById("cueFeedback");
   const pauseBtn = document.getElementById("pauseBtn");
   const statusText = document.getElementById("statusText");
 
@@ -126,14 +130,73 @@
   let isPaused = false;
   let currentLevel = 1;
   let playerGrid = renderer.findStartCell();
+  let lastGrid = null;
   let playerVisual = { ...playerGrid };
   let moveAnim = null;
   let animFrameId = null;
+
+  // Rhythm cue loop state
+  let activeCueDirection = null;
+  let awaitingInput = false;
+  let levelComplete = false;
+  let cueTimer = null;
+  let feedbackTimer = null;
+  let hudTimerInterval = null;
+  let elapsedSeconds = 0;
+  let score = 0;
+
+  const DIR_DELTAS = {
+    up: { dCol: 0, dRow: -1, arrow: "↑" },
+    right: { dCol: 1, dRow: 0, arrow: "→" },
+    down: { dCol: 0, dRow: 1, arrow: "↓" },
+    left: { dCol: -1, dRow: 0, arrow: "←" },
+  };
 
   audio.applySettings(settings);
   renderSettingsUI();
   renderProgressUI();
   renderer.render(playerVisual);
+
+  function formatTime(totalSec) {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
+  function clearCueTimers() {
+    if (cueTimer) {
+      window.clearTimeout(cueTimer);
+      cueTimer = null;
+    }
+    if (feedbackTimer) {
+      window.clearTimeout(feedbackTimer);
+      feedbackTimer = null;
+    }
+  }
+
+  function stopHudTimer() {
+    if (hudTimerInterval) {
+      window.clearInterval(hudTimerInterval);
+      hudTimerInterval = null;
+    }
+  }
+
+  function startHudTimer() {
+    stopHudTimer();
+    hudTimerInterval = window.setInterval(() => {
+      if (currentScreen !== "stageScreen" || isPaused || levelComplete) return;
+      elapsedSeconds += 1;
+      hudTimer.textContent = formatTime(elapsedSeconds);
+    }, 1000);
+  }
+
+  function stopLevelLoop() {
+    clearCueTimers();
+    stopHudTimer();
+    awaitingInput = false;
+    activeCueDirection = null;
+    highlightCueChip(null);
+  }
 
   function resetPlayerToStart() {
     if (animFrameId) {
@@ -142,6 +205,7 @@
     }
     moveAnim = null;
     playerGrid = renderer.findStartCell();
+    lastGrid = null;
     playerVisual = { ...playerGrid };
     renderer.render(playerVisual);
   }
@@ -153,7 +217,64 @@
     return grid[row][col] !== window.DrumMaze.CELL.WALL;
   }
 
-  function animatePlayerMove(fromCol, fromRow, toCol, toRow) {
+  function pickNextCueDirection() {
+    const validDirs = Object.entries(DIR_DELTAS)
+      .filter(([, { dCol, dRow }]) => canMoveTo(playerGrid.col + dCol, playerGrid.row + dRow))
+      .map(([dir]) => dir);
+
+    if (validDirs.length === 0) return null;
+
+    // Prefer moving forward instead of immediately backtracking when possible
+    if (validDirs.length > 1 && lastGrid) {
+      const forward = validDirs.filter((dir) => {
+        const { dCol, dRow } = DIR_DELTAS[dir];
+        return playerGrid.col + dCol !== lastGrid.col || playerGrid.row + dRow !== lastGrid.row;
+      });
+      if (forward.length > 0) {
+        return forward[Math.floor(Math.random() * forward.length)];
+      }
+    }
+
+    return validDirs[Math.floor(Math.random() * validDirs.length)];
+  }
+
+  function scheduleNextCue(delayMs = 450) {
+    clearCueTimers();
+    if (currentScreen !== "stageScreen" || isPaused || levelComplete) return;
+    cueTimer = window.setTimeout(() => {
+      cueTimer = null;
+      playNextCue();
+    }, delayMs);
+  }
+
+  function playNextCue() {
+    if (currentScreen !== "stageScreen" || isPaused || levelComplete) return;
+    const dir = pickNextCueDirection();
+    if (!dir) return;
+
+    activeCueDirection = dir;
+    awaitingInput = true;
+    const cue = audio.playDirectionCue(dir);
+    highlightCueChip(cue);
+    const arrow = DIR_DELTAS[dir].arrow;
+    cueFeedback.textContent = `Match ${String(cue || "").toUpperCase()} ${arrow}`;
+  }
+
+  function flashCueBar(className, message) {
+    cueBar.classList.remove("cue-bar--wrong", "cue-bar--good");
+    // Force reflow so rapid repeated errors re-trigger the highlight
+    void cueBar.offsetWidth;
+    cueBar.classList.add(className);
+    if (message) cueFeedback.textContent = message;
+
+    if (feedbackTimer) window.clearTimeout(feedbackTimer);
+    feedbackTimer = window.setTimeout(() => {
+      cueBar.classList.remove("cue-bar--wrong", "cue-bar--good");
+      feedbackTimer = null;
+    }, 260);
+  }
+
+  function animatePlayerMove(fromCol, fromRow, toCol, toRow, onComplete) {
     const duration = 140; // ms
     const startTime = performance.now();
     moveAnim = { fromCol, fromRow, toCol, toRow, startTime, duration };
@@ -162,7 +283,6 @@
       if (!moveAnim) return;
       const elapsed = now - moveAnim.startTime;
       const t = Math.min(1, elapsed / moveAnim.duration);
-      // Smooth ease-out cubic
       const eased = 1 - Math.pow(1 - t, 3);
 
       playerVisual.col = moveAnim.fromCol + (moveAnim.toCol - moveAnim.fromCol) * eased;
@@ -176,6 +296,7 @@
         playerVisual.row = moveAnim.toRow;
         moveAnim = null;
         animFrameId = null;
+        if (onComplete) onComplete();
       }
     }
 
@@ -184,36 +305,74 @@
 
   function highlightCueChip(cueType) {
     document.querySelectorAll(".cue-chip").forEach((chip) => {
-      chip.classList.toggle("cue-chip--active", chip.getAttribute("data-cue") === cueType);
+      chip.classList.toggle("cue-chip--active", Boolean(cueType) && chip.getAttribute("data-cue") === cueType);
     });
   }
 
+  function handleLevelComplete() {
+    levelComplete = true;
+    awaitingInput = false;
+    activeCueDirection = null;
+    stopHudTimer();
+    clearCueTimers();
+
+    if (currentLevel === 1 && !progress.level1Completed) {
+      progress = { ...progress, level1Completed: true };
+      saveProgress(progress);
+      renderProgressUI();
+      cueFeedback.textContent = "Level 1 Complete! Level 2 unlocked!";
+    } else {
+      cueFeedback.textContent = `Level ${currentLevel} Complete! Score: ${score}`;
+    }
+    audio.playCue("kick", 1);
+  }
+
   function tryMove(dCol, dRow) {
-    if (currentScreen !== "stageScreen" || isPaused || moveAnim) return;
-    // Strictly one cardinal step (no diagonal movement)
-    if (Math.abs(dCol) + Math.abs(dRow) !== 1) return;
-
-    const targetCol = playerGrid.col + dCol;
-    const targetRow = playerGrid.row + dRow;
-
-    if (!canMoveTo(targetCol, targetRow)) {
+    if (currentScreen !== "stageScreen" || isPaused || levelComplete || moveAnim || !awaitingInput) {
       return;
     }
+    if (Math.abs(dCol) + Math.abs(dRow) !== 1) return;
 
     const direction =
       dRow === -1 ? "up" :
       dRow === 1 ? "down" :
       dCol === -1 ? "left" : "right";
 
-    ensureAudio(currentLevel === 2 ? 120 : 90).then(() => {
-      const cue = audio.playDirectionCue(direction);
-      if (cue) highlightCueChip(cue);
-    });
+    // Reject incorrect input with brief feedback (keep same cue active)
+    if (direction !== activeCueDirection) {
+      audio.playSfx("error");
+      const expectedCue = String(CONFIG.directionCues[activeCueDirection] || "").toUpperCase();
+      const expectedArrow = DIR_DELTAS[activeCueDirection].arrow;
+      flashCueBar("cue-bar--wrong", `Wrong key! Follow ${expectedCue} ${expectedArrow}`);
+      return;
+    }
+
+    const targetCol = playerGrid.col + dCol;
+    const targetRow = playerGrid.row + dRow;
+    if (!canMoveTo(targetCol, targetRow)) {
+      audio.playSfx("error");
+      return;
+    }
+
+    // Lock input until move animation completes (prevents duplicate inputs / overlapping cues)
+    awaitingInput = false;
+    score += 10;
+    hudScore.textContent = String(score);
+    flashCueBar("cue-bar--good", "Nice!");
 
     const fromCol = playerGrid.col;
     const fromRow = playerGrid.row;
+    lastGrid = { col: fromCol, row: fromRow };
     playerGrid = { col: targetCol, row: targetRow };
-    animatePlayerMove(fromCol, fromRow, targetCol, targetRow);
+
+    animatePlayerMove(fromCol, fromRow, targetCol, targetRow, () => {
+      const cell = renderer.grid[targetRow][targetCol];
+      if (cell === window.DrumMaze.CELL.EXIT) {
+        handleLevelComplete();
+      } else {
+        scheduleNextCue(420);
+      }
+    });
   }
 
   function showScreen(screenId) {
@@ -258,6 +417,7 @@
     btn.addEventListener("click", () => {
       const target = btn.getAttribute("data-nav");
       if (target && screens[target]) {
+        if (currentScreen === "stageScreen") stopLevelLoop();
         showScreen(target);
         if (target === "homeScreen" || target === "levelScreen") {
           audio.startBackgroundBeat(CONFIG.rhythm.bpm);
@@ -266,7 +426,7 @@
     });
   });
 
-  // Level selection buttons (opens canvas scaffold placeholder with level tempo)
+  // Level selection buttons
   document.querySelectorAll(".level-select-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const level = btn.getAttribute("data-level");
@@ -275,21 +435,45 @@
       const levelBpm = level === "2" ? 120 : 90;
       await ensureAudio(levelBpm);
       audio.playSfx("click");
+
+      stopLevelLoop();
       stageTitle.textContent = level === "2" ? "2" : "1";
+      score = 0;
+      elapsedSeconds = 0;
+      levelComplete = false;
       isPaused = false;
+      hudScore.textContent = "0";
+      hudTimer.textContent = "00:00";
       pauseBtn.setAttribute("aria-pressed", "false");
       pauseBtn.textContent = "PAUSE";
+      cueFeedback.textContent = "Listen for the drum cue...";
+
       renderer.setLevel(currentLevel);
       showScreen("stageScreen");
       resetPlayerToStart();
+      startHudTimer();
+      scheduleNextCue(500);
     });
   });
 
-  // Pause button visual toggle (gameplay logic added later)
+  // Pause button toggle
   pauseBtn.addEventListener("click", () => {
+    if (levelComplete) return;
     isPaused = !isPaused;
     pauseBtn.setAttribute("aria-pressed", String(isPaused));
     pauseBtn.textContent = isPaused ? "RESUME" : "PAUSE";
+    if (isPaused) {
+      clearCueTimers();
+      awaitingInput = false;
+      cueFeedback.textContent = "Paused";
+    } else if (activeCueDirection) {
+      awaitingInput = true;
+      const cue = audio.playDirectionCue(activeCueDirection);
+      highlightCueChip(cue);
+      cueFeedback.textContent = `Match ${String(cue || "").toUpperCase()} ${DIR_DELTAS[activeCueDirection].arrow}`;
+    } else {
+      scheduleNextCue(350);
+    }
   });
 
   // Settings controls
@@ -321,6 +505,7 @@
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       if (currentScreen === "stageScreen") {
+        stopLevelLoop();
         showScreen("levelScreen");
         audio.startBackgroundBeat(CONFIG.rhythm.bpm);
       } else if (currentScreen !== "homeScreen") {

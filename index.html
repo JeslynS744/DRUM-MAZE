@@ -236,10 +236,10 @@
           <canvas id="mazeCanvas" width="640" height="480" aria-label="Drum Maze Canvas"></canvas>
         </div>
 
-        <div class="cue-bar" aria-label="Drum Cue Display">
+        <div id="cueBar" class="cue-bar" aria-label="Drum Cue Display">
           <span class="cue-bar__title">DRUM CUE</span>
           <div class="cue-bar__items">
-            <div class="cue-chip cue-chip--active" data-cue="kick">
+            <div class="cue-chip" data-cue="kick">
               <span class="cue-chip__name">KICK</span>
               <span class="cue-chip__dir">&uarr;</span>
             </div>
@@ -256,6 +256,9 @@
               <span class="cue-chip__dir">&larr;</span>
             </div>
           </div>
+          <p id="cueFeedback" class="cue-feedback" role="status" aria-live="polite">
+            Listen for the drum cue...
+          </p>
         </div>
       </div>
     </section>
