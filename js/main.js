@@ -7,6 +7,7 @@
     howToPlayScreen: document.getElementById("howToPlayScreen"),
     settingsScreen: document.getElementById("settingsScreen"),
     stageScreen: document.getElementById("stageScreen"),
+    pauseScreen: document.getElementById("pauseScreen"),
     levelCompleteScreen: document.getElementById("levelCompleteScreen"),
     gameOverScreen: document.getElementById("gameOverScreen"),
   };
@@ -31,6 +32,8 @@
   const continueLevel2Btn = document.getElementById("continueLevel2Btn");
   const gameOverScore = document.getElementById("gameOverScore");
   const retryLevelBtn = document.getElementById("retryLevelBtn");
+  const resumeBtn = document.getElementById("resumeBtn");
+  const restartBtn = document.getElementById("restartBtn");
 
   const masterSoundToggle = document.getElementById("masterSoundToggle");
   const drumVolumeSlider = document.getElementById("drumVolumeSlider");
@@ -204,7 +207,7 @@
   }
 
   function handleGameOver(reason = "You ran out of time before reaching the exit!") {
-    levelComplete = true;
+    setPhase("gameover");
     stopLevelLoop();
     gameOverScore.textContent = String(score);
     const subtitle = document.querySelector("#gameOverScreen .tagline");
@@ -382,11 +385,19 @@
     return null;
   }
 
+  function isWalkableCell(col, row) {
+    const grid = renderer.grid;
+    if (row < 0 || row >= grid.length || col < 0 || col >= grid[row].length) {
+      return false;
+    }
+    return grid[row][col] !== window.DrumMaze.CELL.WALL;
+  }
+
   function pickNextCueDirection() {
     const exit = findExitCell();
     if (!exit) return null;
 
-    // BFS shortest path from playerGrid to EXIT so cues always guide the player to the exit
+    // BFS shortest path ignoring moving blockers so cues never stop while a blocker crosses a corridor
     const startKey = `${playerGrid.col},${playerGrid.row}`;
     const queue = [{ col: playerGrid.col, row: playerGrid.row, firstDir: null }];
     const visited = new Set([startKey]);
@@ -402,7 +413,7 @@
         const nextRow = current.row + dRow;
         const key = `${nextCol},${nextRow}`;
         if (visited.has(key)) continue;
-        if (!canMoveTo(nextCol, nextRow)) continue;
+        if (!isWalkableCell(nextCol, nextRow)) continue;
 
         visited.add(key);
         queue.push({
@@ -490,7 +501,7 @@
   }
 
   function handleLevelComplete() {
-    levelComplete = true;
+    setPhase("completed");
     awaitingInput = false;
     activeCueDirection = null;
     stopHudTimer();
@@ -526,8 +537,8 @@
 
     const direction =
       dRow === -1 ? "up" :
-      dRow === 1 ? "down" :
-      dCol === -1 ? "left" : "right";
+        dRow === 1 ? "down" :
+          dCol === -1 ? "left" : "right";
 
     // Reject incorrect input with brief feedback (keep same cue active)
     if (direction !== activeCueDirection) {
@@ -589,6 +600,13 @@
     });
   }
 
+  function setPhase(nextPhase) {
+    // Allowed states: "ready", "playing", "paused", "completed", "gameover"
+    state.phase = nextPhase;
+    isPaused = nextPhase === "paused";
+    levelComplete = nextPhase === "completed" || nextPhase === "gameover";
+  }
+
   function showScreen(screenId) {
     Object.entries(screens).forEach(([id, el]) => {
       el.classList.toggle("hidden", id !== screenId);
@@ -648,6 +666,7 @@
     audio.playSfx("click");
 
     stopLevelLoop();
+    setPhase("ready");
     blockers = [];
     stageTitle.textContent = levelNum === 2 ? "2" : "1";
     score = 0;
@@ -655,8 +674,6 @@
     lives = LEVEL2_MAX_LIVES;
     invulnerableUntil = 0;
     renderLives();
-    levelComplete = false;
-    isPaused = false;
     hudScore.textContent = "0";
     hudTimer.textContent = formatTime(timeRemaining);
     // Level 1 is a simple training maze with no timer and no life limit
@@ -679,6 +696,7 @@
     showScreen("stageScreen");
     resetPlayerToStart();
     renderer.render(playerVisual, blockers);
+    setPhase("playing");
     if (levelNum !== 1) {
       startHudTimer();
       startBlockerLoop();
@@ -703,17 +721,26 @@
     startLevel(2);
   });
 
-  // Pause button toggle
-  pauseBtn.addEventListener("click", () => {
-    if (levelComplete) return;
-    isPaused = !isPaused;
-    pauseBtn.setAttribute("aria-pressed", String(isPaused));
-    pauseBtn.textContent = isPaused ? "RESUME" : "PAUSE";
-    if (isPaused) {
-      clearCueTimers();
-      awaitingInput = false;
-      cueFeedback.textContent = "Paused";
-    } else if (activeCueDirection) {
+  function pauseGame() {
+    if (state.phase !== "playing") return;
+    setPhase("paused");
+    clearCueTimers();
+    awaitingInput = false;
+    pauseBtn.setAttribute("aria-pressed", "true");
+    pauseBtn.textContent = "RESUME";
+    cueFeedback.textContent = "Paused";
+    showScreen("pauseScreen");
+  }
+
+  function resumeGame() {
+    if (state.phase !== "paused") return;
+    setPhase("playing");
+    pauseBtn.setAttribute("aria-pressed", "false");
+    pauseBtn.textContent = "PAUSE";
+    showScreen("stageScreen");
+    renderer.render(playerVisual, blockers);
+
+    if (activeCueDirection) {
       awaitingInput = true;
       const cue = audio.playDirectionCue(activeCueDirection);
       highlightCueChip(cue);
@@ -724,6 +751,21 @@
     } else {
       scheduleNextCue(350);
     }
+  }
+
+  // Pause button opens pause screen
+  pauseBtn.addEventListener("click", () => {
+    if (state.phase === "playing") {
+      pauseGame();
+    } else if (state.phase === "paused") {
+      resumeGame();
+    }
+  });
+
+  // Pause screen buttons
+  resumeBtn.addEventListener("click", resumeGame);
+  restartBtn.addEventListener("click", () => {
+    startLevel(currentLevel);
   });
 
   // Settings controls

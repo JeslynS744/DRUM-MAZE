@@ -262,6 +262,28 @@
       </div>
     </section>
 
+    <!-- Pause Overlay Screen -->
+    <section id="pauseScreen" class="screen hidden" aria-label="Game Paused">
+      <div class="card home__card">
+        <span class="corner corner--tl" aria-hidden="true"></span>
+        <span class="corner corner--tr" aria-hidden="true"></span>
+        <span class="corner corner--bl" aria-hidden="true"></span>
+        <span class="corner corner--br" aria-hidden="true"></span>
+
+        <span class="level-card__tag">PAUSED</span>
+        <h2 class="screen-title mt-sm">GAME PAUSED</h2>
+        <p class="tagline" style="margin: 12px 0 24px;">
+          Take a breather. Ready to jump back in?
+        </p>
+
+        <nav class="menu" style="margin-bottom: 0;">
+          <button id="resumeBtn" class="btn btn--primary" type="button">RESUME</button>
+          <button id="restartBtn" class="btn btn--secondary" type="button">RESTART LEVEL</button>
+          <button id="pauseLevelsBtn" class="btn btn--secondary" type="button" data-nav="levelScreen">BACK TO LEVELS</button>
+        </nav>
+      </div>
+    </section>
+
     <!-- Gameplay Screen -->
     <section id="stageScreen" class="screen hidden" aria-label="Drum Maze Gameplay Screen">
       <div class="card stage">
