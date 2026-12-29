@@ -111,30 +111,74 @@ class MazeRenderer {
     const { cellW, cellH } = this.getMetrics();
     const cx = (playerPos.col + 0.5) * cellW;
     const cy = (playerPos.row + 0.5) * cellH;
-    const radius = Math.min(cellW, cellH) * 0.33;
+    const r = Math.min(cellW, cellH) * 0.34;
     const ctx = this.ctx;
 
     ctx.save();
-    // Subtle outer glow
+
+    // Soft outer glow
     ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.28, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 107, 87, 0.28)";
+    ctx.arc(cx, cy, r * 1.32, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 107, 87, 0.25)";
     ctx.fill();
 
-    // Player body
+    // Headphone band
     ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.arc(cx, cy - r * 0.06, r * 0.96, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.strokeStyle = "#fff6e5";
+    ctx.lineWidth = Math.max(2, r * 0.2);
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    // Left & right headphone earcups
+    ctx.fillStyle = "#6e3ff3";
+    ctx.strokeStyle = "#fff6e5";
+    ctx.lineWidth = Math.max(1.2, r * 0.09);
+
+    ctx.beginPath();
+    ctx.ellipse(cx - r * 0.9, cy + r * 0.02, r * 0.22, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(cx + r * 0.9, cy + r * 0.02, r * 0.22, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Avatar head/body
+    ctx.beginPath();
+    ctx.arc(cx, cy + r * 0.05, r * 0.82, 0, Math.PI * 2);
     ctx.fillStyle = "#ff6b57";
     ctx.fill();
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = Math.max(1.5, r * 0.13);
     ctx.strokeStyle = "#fff6e5";
     ctx.stroke();
 
+    // Eyes
+    const eyeOffsetX = r * 0.28;
+    const eyeY = cy - r * 0.06;
+    const eyeR = Math.max(1.6, r * 0.14);
     ctx.fillStyle = "#0b1021";
-    ctx.font = `800 ${Math.max(9, Math.round(radius * 0.72))}px system-ui, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("P", cx, cy + 0.5);
+    ctx.beginPath();
+    ctx.arc(cx - eyeOffsetX, eyeY, eyeR, 0, Math.PI * 2);
+    ctx.arc(cx + eyeOffsetX, eyeY, eyeR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eye highlights
+    ctx.fillStyle = "#fff6e5";
+    ctx.beginPath();
+    ctx.arc(cx - eyeOffsetX - eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.35, 0, Math.PI * 2);
+    ctx.arc(cx + eyeOffsetX - eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Smile
+    ctx.beginPath();
+    ctx.arc(cx, cy + r * 0.14, r * 0.28, 0.18 * Math.PI, 0.82 * Math.PI);
+    ctx.strokeStyle = "#0b1021";
+    ctx.lineWidth = Math.max(1.4, r * 0.1);
+    ctx.lineCap = "round";
+    ctx.stroke();
+
     ctx.restore();
   }
 
