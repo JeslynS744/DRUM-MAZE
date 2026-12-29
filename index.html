@@ -13,15 +13,13 @@
 
   <main class="shell">
     <!-- Home Screen -->
-    <section id="homeScreen" class="home" aria-label="Drum Maze Home Screen">
-      <div class="home__card">
-        <!-- Subtle arcade corner maze brackets -->
+    <section id="homeScreen" class="screen home" aria-label="Drum Maze Home Screen">
+      <div class="card home__card">
         <span class="corner corner--tl" aria-hidden="true"></span>
         <span class="corner corner--tr" aria-hidden="true"></span>
         <span class="corner corner--bl" aria-hidden="true"></span>
         <span class="corner corner--br" aria-hidden="true"></span>
 
-        <!-- Subtle music equalizer + maze emblem -->
         <div class="emblem" aria-hidden="true">
           <div class="eq-bars">
             <span></span><span></span><span></span><span></span><span></span>
@@ -53,10 +51,9 @@
         </nav>
 
         <p id="statusText" class="status" role="status" aria-live="polite">
-          Press PLAY to enable audio &amp; enter the maze
+          Choose an option to get started
         </p>
 
-        <!-- Subtle footer beat track -->
         <div class="beat-track" aria-hidden="true">
           <span></span><span></span><span></span><span></span>
           <span></span><span></span><span></span><span></span>
@@ -64,45 +61,155 @@
       </div>
     </section>
 
-    <!-- Hidden Canvas Stage (kept ready for gameplay phase) -->
-    <section id="stageScreen" class="stage hidden" aria-label="Drum Maze Canvas Stage">
-      <div class="stage__bar">
-        <button id="backHomeBtn" class="btn btn--ghost" type="button">&larr; HOME</button>
-        <span class="stage__title">DRUM MAZE</span>
-        <span class="stage__badge">SCAFFOLD</span>
+    <!-- Level Selection Screen -->
+    <section id="levelScreen" class="screen hidden" aria-label="Level Selection">
+      <div class="card panel__card">
+        <div class="screen-header">
+          <button class="btn btn--ghost" type="button" data-nav="homeScreen">&larr; BACK</button>
+          <h2 class="screen-title">SELECT LEVEL</h2>
+          <span class="spacer" aria-hidden="true"></span>
+        </div>
+
+        <div class="level-grid">
+          <article class="level-card">
+            <span class="level-card__tag">LEVEL 1</span>
+            <h3>Steady Groove</h3>
+            <p class="level-card__desc">
+              A smaller, clearer maze with a relaxed tempo and visible path cues so you can learn each drum direction.
+            </p>
+            <ul class="level-card__meta">
+              <li>Tempo: 90 BPM</li>
+              <li>Layout: Simple corridors</li>
+              <li>Cues: Audio + visual highlights</li>
+            </ul>
+            <button class="btn btn--primary level-select-btn" type="button" data-level="1">
+              ENTER LEVEL 1
+            </button>
+          </article>
+
+          <article class="level-card level-card--hard">
+            <span class="level-card__tag level-card__tag--coral">LEVEL 2</span>
+            <h3>Pulse Labyrinth</h3>
+            <p class="level-card__desc">
+              A larger, trickier maze with a faster tempo and tighter rhythm windows that rely more closely on the drum cues.
+            </p>
+            <ul class="level-card__meta">
+              <li>Tempo: 120 BPM</li>
+              <li>Layout: Branching dead ends</li>
+              <li>Cues: Faster drum patterns</li>
+            </ul>
+            <button class="btn btn--secondary level-select-btn" type="button" data-level="2">
+              ENTER LEVEL 2
+            </button>
+          </article>
+        </div>
+
+        <p class="panel-note">Gameplay for both levels is coming next.</p>
       </div>
-      <canvas id="mazeCanvas" width="640" height="480" aria-label="Drum Maze Canvas"></canvas>
+    </section>
+
+    <!-- How To Play Screen -->
+    <section id="howToPlayScreen" class="screen hidden" aria-label="How To Play">
+      <div class="card panel__card">
+        <div class="screen-header">
+          <button class="btn btn--ghost" type="button" data-nav="homeScreen">&larr; BACK</button>
+          <h2 class="screen-title">HOW TO PLAY</h2>
+          <span class="spacer" aria-hidden="true"></span>
+        </div>
+
+        <div class="info-grid">
+          <section class="info-box">
+            <h3>GOAL</h3>
+            <p>
+              Navigate through the maze from the starting point to the exit by moving on the beat and following the drum cues.
+            </p>
+          </section>
+
+          <section class="info-box">
+            <h3>DRUM DIRECTIONS</h3>
+            <ul class="cue-list">
+              <li><span class="cue-badge">KICK</span> Move <strong>UP</strong></li>
+              <li><span class="cue-badge">SNARE</span> Move <strong>RIGHT</strong></li>
+              <li><span class="cue-badge">HI-HAT</span> Move <strong>DOWN</strong></li>
+              <li><span class="cue-badge">TOM</span> Move <strong>LEFT</strong></li>
+            </ul>
+          </section>
+
+          <section class="info-box">
+            <h3>KEYBOARD CONTROLS</h3>
+            <ul class="key-list">
+              <li><kbd>&uarr;</kbd> / <kbd>W</kbd> Move Up</li>
+              <li><kbd>&darr;</kbd> / <kbd>S</kbd> Move Down</li>
+              <li><kbd>&larr;</kbd> / <kbd>A</kbd> Move Left</li>
+              <li><kbd>&rarr;</kbd> / <kbd>D</kbd> Move Right</li>
+              <li><kbd>Esc</kbd> Go Back</li>
+            </ul>
+          </section>
+
+          <section class="info-box">
+            <h3>LEVEL 1 VS LEVEL 2</h3>
+            <p>
+              <strong>Level 1 (Steady Groove)</strong> uses a slower 90 BPM beat, a simpler maze, and clearer visual cue assistance.
+            </p>
+            <p class="mt-sm">
+              <strong>Level 2 (Pulse Labyrinth)</strong> speeds up to 120 BPM with a larger branching maze and faster, tighter drum cues.
+            </p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings Screen -->
+    <section id="settingsScreen" class="screen hidden" aria-label="Settings">
+      <div class="card panel__card panel__card--narrow">
+        <div class="screen-header">
+          <button class="btn btn--ghost" type="button" data-nav="homeScreen">&larr; BACK</button>
+          <h2 class="screen-title">SETTINGS</h2>
+          <span class="spacer" aria-hidden="true"></span>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <strong>Drum Audio Cues</strong>
+              <p class="setting-row__sub">Initialize Web Audio API sound engine</p>
+            </div>
+            <button id="audioToggle" class="btn btn--primary btn--sm" type="button">ENABLE</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Visual Beat Guide</strong>
+              <p class="setting-row__sub">Show subtle pulse indicators on screen</p>
+            </div>
+            <span class="pill">ON</span>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Control Scheme</strong>
+              <p class="setting-row__sub">Arrow keys &amp; WASD enabled</p>
+            </div>
+            <span class="pill">KEYBOARD</span>
+          </div>
+        </div>
+
+        <p class="panel-note">Additional volume and tempo controls will be added with gameplay.</p>
+      </div>
+    </section>
+
+    <!-- Canvas Stage Placeholder -->
+    <section id="stageScreen" class="screen hidden" aria-label="Drum Maze Canvas Stage">
+      <div class="card stage">
+        <div class="screen-header">
+          <button class="btn btn--ghost" type="button" data-nav="levelScreen">&larr; LEVELS</button>
+          <span id="stageTitle" class="stage__title">LEVEL 1</span>
+          <span class="stage__badge">SCAFFOLD</span>
+        </div>
+        <canvas id="mazeCanvas" width="640" height="480" aria-label="Drum Maze Canvas"></canvas>
+      </div>
     </section>
   </main>
-
-  <!-- How to Play Modal -->
-  <div id="howToPlayModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle">
-    <div class="modal__backdrop" data-close="howToPlayModal"></div>
-    <div class="modal__panel">
-      <h2 id="howToPlayTitle" class="modal__title">HOW TO PLAY</h2>
-      <ul class="modal__list">
-        <li>Listen closely to the drum cues for every step in the maze.</li>
-        <li>Move on the beat to stay in rhythm and navigate corridors.</li>
-        <li>Find the exit before the groove runs out.</li>
-      </ul>
-      <p class="modal__note">Full gameplay mechanics will be added next.</p>
-      <button class="btn btn--primary modal__close" type="button" data-close="howToPlayModal">GOT IT</button>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
-  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="modal__backdrop" data-close="settingsModal"></div>
-    <div class="modal__panel">
-      <h2 id="settingsTitle" class="modal__title">SETTINGS</h2>
-      <div class="setting-row">
-        <label for="audioToggle">Drum Audio Cues</label>
-        <button id="audioToggle" class="btn btn--ghost" type="button">ENABLE</button>
-      </div>
-      <p class="modal__note">Volume, tempo, and visual options will be expanded with gameplay.</p>
-      <button class="btn btn--primary modal__close" type="button" data-close="settingsModal">DONE</button>
-    </div>
-  </div>
 
   <script src="js/config.js"></script>
   <script src="js/audio/audioEngine.js"></script>
