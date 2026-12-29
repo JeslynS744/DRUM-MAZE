@@ -85,6 +85,18 @@ body {
 .screen {
   display: flex;
   justify-content: center;
+  animation: screenIn 0.22s ease-out;
+}
+
+@keyframes screenIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .card {
@@ -250,6 +262,11 @@ body {
   text-transform: uppercase;
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 2px;
 }
 
 .btn:active {
@@ -761,12 +778,26 @@ kbd {
 
 .cue-bar--wrong {
   border-color: var(--coral);
-  box-shadow: 0 0 18px rgba(255, 107, 87, 0.45);
+  box-shadow: 0 0 18px rgba(255, 107, 87, 0.55);
+  animation: shakeX 0.24s ease-in-out;
 }
 
 .cue-bar--good {
   border-color: var(--purple-soft);
-  box-shadow: 0 0 18px rgba(156, 123, 255, 0.35);
+  box-shadow: 0 0 18px rgba(156, 123, 255, 0.45);
+  animation: pulseGood 0.24s ease-out;
+}
+
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@keyframes pulseGood {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+  100% { transform: scale(1); }
 }
 
 /* Responsive */

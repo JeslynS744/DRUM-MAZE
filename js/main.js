@@ -507,6 +507,9 @@
     stopHudTimer();
     clearCueTimers();
 
+    // Award completion bonus (and remaining-time bonus on Level 2)
+    score += 50 + (currentLevel === 2 ? timeRemaining * 2 : 0);
+    hudScore.textContent = String(score);
     completeScore.textContent = String(score);
 
     if (currentLevel === 1) {

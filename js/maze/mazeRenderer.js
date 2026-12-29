@@ -90,7 +90,8 @@ class MazeRenderer {
     const ctx = this.ctx;
 
     ctx.save();
-    ctx.fillStyle = "rgba(110, 63, 243, 0.25)";
+    const pulse = 0.22 + 0.08 * Math.sin(performance.now() * 0.004);
+    ctx.fillStyle = `rgba(156, 123, 255, ${pulse.toFixed(3)})`;
     ctx.fillRect(x + 2, y + 2, cellW - 4, cellH - 4);
 
     ctx.fillStyle = "#6e3ff3";

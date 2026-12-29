@@ -72,10 +72,10 @@ window.DrumMaze.LEVELS = {
       {
         id: "b3",
         path: [
-          { col: 3, row: 9 },
-          { col: 10, row: 9 },
+          { col: 12, row: 7 },
+          { col: 12, row: 9 },
         ],
-        speed: 2.0,
+        speed: 1.2,
       },
     ],
   },
