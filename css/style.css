@@ -619,36 +619,130 @@ kbd {
   font-size: 0.82rem;
 }
 
-/* Canvas Stage */
+/* Gameplay Screen & HUD */
 .stage {
-  padding: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.stage__title {
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud__stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  justify-content: center;
+}
+
+.hud__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 72px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(11, 16, 33, 0.6);
+  border: 1px solid rgba(156, 123, 255, 0.28);
+}
+
+.hud__label {
+  font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.1em;
-  color: var(--cream);
+  color: var(--cream-muted);
 }
 
-.stage__badge {
-  font-size: 0.72rem;
-  font-weight: 700;
+.hud__value {
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--cream);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn--hud {
+  padding: 8px 14px;
+  font-size: 0.78rem;
   letter-spacing: 0.08em;
-  color: var(--navy-deep);
-  background: var(--coral);
-  padding: 4px 10px;
-  border-radius: 999px;
+}
+
+.canvas-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
 #mazeCanvas {
   width: 100%;
-  max-width: 640px;
+  max-width: 680px;
   height: auto;
   display: block;
-  margin: 0 auto;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--navy-deep);
-  border: 1px solid rgba(156, 123, 255, 0.35);
+  border: 2px solid rgba(156, 123, 255, 0.35);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Drum Cue Display Bar */
+.cue-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(11, 16, 33, 0.65);
+  border: 1px solid var(--border-subtle);
+}
+
+.cue-bar__title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--coral-bright);
+}
+
+.cue-bar__items {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.cue-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(110, 63, 243, 0.18);
+  border: 1px solid rgba(156, 123, 255, 0.3);
+  color: var(--cream-muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.cue-chip--active {
+  background: var(--coral);
+  border-color: var(--cream);
+  color: var(--navy-deep);
+  box-shadow: 0 0 14px rgba(255, 107, 87, 0.55);
+}
+
+.cue-chip__dir {
+  font-size: 0.9rem;
 }
 
 /* Responsive */

@@ -14,6 +14,7 @@
   const howToPlayBtn = document.getElementById("howToPlayBtn");
   const settingsBtn = document.getElementById("settingsBtn");
   const stageTitle = document.getElementById("stageTitle");
+  const pauseBtn = document.getElementById("pauseBtn");
   const statusText = document.getElementById("statusText");
 
   const masterSoundToggle = document.getElementById("masterSoundToggle");
@@ -185,10 +186,20 @@
       const levelBpm = level === "2" ? 120 : 90;
       await ensureAudio(levelBpm);
       audio.playSfx("click");
-      stageTitle.textContent = level === "2" ? "LEVEL 2 - RHYTHM CHALLENGE" : "LEVEL 1 - RHYTHM TRAINING";
+      stageTitle.textContent = level === "2" ? "2" : "1";
+      pauseBtn.setAttribute("aria-pressed", "false");
+      pauseBtn.textContent = "PAUSE";
       showScreen("stageScreen");
       renderer.render();
     });
+  });
+
+  // Pause button visual toggle (gameplay logic added later)
+  pauseBtn.addEventListener("click", () => {
+    const isPaused = pauseBtn.getAttribute("aria-pressed") === "true";
+    const nextPaused = !isPaused;
+    pauseBtn.setAttribute("aria-pressed", String(nextPaused));
+    pauseBtn.textContent = nextPaused ? "RESUME" : "PAUSE";
   });
 
   // Settings controls

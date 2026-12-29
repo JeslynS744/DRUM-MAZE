@@ -210,15 +210,53 @@
       </div>
     </section>
 
-    <!-- Canvas Stage Placeholder -->
-    <section id="stageScreen" class="screen hidden" aria-label="Drum Maze Canvas Stage">
+    <!-- Gameplay Screen -->
+    <section id="stageScreen" class="screen hidden" aria-label="Drum Maze Gameplay Screen">
       <div class="card stage">
-        <div class="screen-header">
-          <button class="btn btn--ghost" type="button" data-nav="levelScreen">&larr; LEVELS</button>
-          <span id="stageTitle" class="stage__title">LEVEL 1</span>
-          <span class="stage__badge">SCAFFOLD</span>
+        <div class="hud">
+          <button class="btn btn--ghost btn--hud" type="button" data-nav="levelScreen">&larr; LEVELS</button>
+          <div class="hud__stats">
+            <div class="hud__stat">
+              <span class="hud__label">LEVEL</span>
+              <span id="stageTitle" class="hud__value">1</span>
+            </div>
+            <div class="hud__stat">
+              <span class="hud__label">SCORE</span>
+              <span id="hudScore" class="hud__value">0</span>
+            </div>
+            <div class="hud__stat">
+              <span class="hud__label">TIME</span>
+              <span id="hudTimer" class="hud__value">00:00</span>
+            </div>
+          </div>
+          <button id="pauseBtn" class="btn btn--secondary btn--hud" type="button" aria-pressed="false">PAUSE</button>
         </div>
-        <canvas id="mazeCanvas" width="640" height="480" aria-label="Drum Maze Canvas"></canvas>
+
+        <div class="canvas-wrap">
+          <canvas id="mazeCanvas" width="640" height="480" aria-label="Drum Maze Canvas"></canvas>
+        </div>
+
+        <div class="cue-bar" aria-label="Drum Cue Display">
+          <span class="cue-bar__title">DRUM CUE</span>
+          <div class="cue-bar__items">
+            <div class="cue-chip cue-chip--active" data-cue="kick">
+              <span class="cue-chip__name">KICK</span>
+              <span class="cue-chip__dir">&uarr;</span>
+            </div>
+            <div class="cue-chip" data-cue="snare">
+              <span class="cue-chip__name">SNARE</span>
+              <span class="cue-chip__dir">&rarr;</span>
+            </div>
+            <div class="cue-chip" data-cue="hihat">
+              <span class="cue-chip__name">HI-HAT</span>
+              <span class="cue-chip__dir">&darr;</span>
+            </div>
+            <div class="cue-chip" data-cue="tom">
+              <span class="cue-chip__name">TOM</span>
+              <span class="cue-chip__dir">&larr;</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
