@@ -17,6 +17,13 @@ window.DrumMaze.CONFIG = {
     bpm: 100,
     beatsPerBar: 4,
   },
+  // Consistent, configurable mapping from direction to drum cue
+  directionCues: {
+    up: "kick",
+    right: "snare",
+    down: "hihat",
+    left: "tom",
+  },
   storageKey: "drumMaze.settings",
   progressKey: "drumMaze.progress",
   defaultSettings: {

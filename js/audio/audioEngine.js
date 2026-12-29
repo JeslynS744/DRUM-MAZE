@@ -147,6 +147,18 @@ class AudioEngine {
   }
 
   /**
+   * Plays the configured drum cue for a movement direction ("up", "down", "left", "right").
+   */
+  playDirectionCue(direction) {
+    const map = window.DrumMaze.CONFIG.directionCues || {};
+    const cue = map[direction];
+    if (cue) {
+      this.playCue(cue, 1);
+    }
+    return cue;
+  }
+
+  /**
    * Plays a crisp button-click sound effect routed through sfxGain.
    */
   playSfx(type = "click") {

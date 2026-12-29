@@ -124,6 +124,7 @@
   let settings = loadSettings();
   let progress = loadProgress();
   let isPaused = false;
+  let currentLevel = 1;
   let playerGrid = renderer.findStartCell();
   let playerVisual = { ...playerGrid };
   let moveAnim = null;
@@ -181,6 +182,12 @@
     animFrameId = requestAnimationFrame(step);
   }
 
+  function highlightCueChip(cueType) {
+    document.querySelectorAll(".cue-chip").forEach((chip) => {
+      chip.classList.toggle("cue-chip--active", chip.getAttribute("data-cue") === cueType);
+    });
+  }
+
   function tryMove(dCol, dRow) {
     if (currentScreen !== "stageScreen" || isPaused || moveAnim) return;
     // Strictly one cardinal step (no diagonal movement)
@@ -192,6 +199,16 @@
     if (!canMoveTo(targetCol, targetRow)) {
       return;
     }
+
+    const direction =
+      dRow === -1 ? "up" :
+      dRow === 1 ? "down" :
+      dCol === -1 ? "left" : "right";
+
+    ensureAudio(currentLevel === 2 ? 120 : 90).then(() => {
+      const cue = audio.playDirectionCue(direction);
+      if (cue) highlightCueChip(cue);
+    });
 
     const fromCol = playerGrid.col;
     const fromRow = playerGrid.row;
@@ -254,6 +271,7 @@
     btn.addEventListener("click", async () => {
       const level = btn.getAttribute("data-level");
       if (level === "2" && !progress.level1Completed) return;
+      currentLevel = Number(level);
       const levelBpm = level === "2" ? 120 : 90;
       await ensureAudio(levelBpm);
       audio.playSfx("click");
@@ -261,7 +279,7 @@
       isPaused = false;
       pauseBtn.setAttribute("aria-pressed", "false");
       pauseBtn.textContent = "PAUSE";
-      renderer.setLevel(Number(level));
+      renderer.setLevel(currentLevel);
       showScreen("stageScreen");
       resetPlayerToStart();
     });
