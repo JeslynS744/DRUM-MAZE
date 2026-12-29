@@ -8,6 +8,7 @@
     settingsScreen: document.getElementById("settingsScreen"),
     stageScreen: document.getElementById("stageScreen"),
     levelCompleteScreen: document.getElementById("levelCompleteScreen"),
+    gameOverScreen: document.getElementById("gameOverScreen"),
   };
 
   const canvas = document.getElementById("mazeCanvas");
@@ -26,6 +27,8 @@
   const completeSubtitle = document.getElementById("completeSubtitle");
   const completeScore = document.getElementById("completeScore");
   const continueLevel2Btn = document.getElementById("continueLevel2Btn");
+  const gameOverScore = document.getElementById("gameOverScore");
+  const retryLevelBtn = document.getElementById("retryLevelBtn");
 
   const masterSoundToggle = document.getElementById("masterSoundToggle");
   const drumVolumeSlider = document.getElementById("drumVolumeSlider");
@@ -148,8 +151,9 @@
   let cueTimer = null;
   let feedbackTimer = null;
   let hudTimerInterval = null;
-  let elapsedSeconds = 0;
+  let timeRemaining = 60;
   let score = 0;
+  const LEVEL2_TIME_LIMIT = 60;
 
   const DIR_DELTAS = {
     up: { dCol: 0, dRow: -1, arrow: "↑" },
@@ -187,12 +191,25 @@
     }
   }
 
+  function handleGameOver() {
+    levelComplete = true;
+    stopLevelLoop();
+    gameOverScore.textContent = String(score);
+    audio.playSfx("error");
+    audio.startBackgroundBeat(CONFIG.rhythm.bpm);
+    showScreen("gameOverScreen");
+  }
+
   function startHudTimer() {
     stopHudTimer();
+    hudTimer.textContent = formatTime(timeRemaining);
     hudTimerInterval = window.setInterval(() => {
       if (currentScreen !== "stageScreen" || isPaused || levelComplete) return;
-      elapsedSeconds += 1;
-      hudTimer.textContent = formatTime(elapsedSeconds);
+      timeRemaining = Math.max(0, timeRemaining - 1);
+      hudTimer.textContent = formatTime(timeRemaining);
+      if (timeRemaining === 0) {
+        handleGameOver();
+      }
     }, 1000);
   }
 
@@ -505,7 +522,8 @@
       if (interaction === "exit") {
         handleLevelComplete();
       } else {
-        scheduleNextCue(420);
+        // Level 2 uses noticeably faster drum cues than Level 1
+        scheduleNextCue(currentLevel === 2 ? 180 : 420);
       }
     });
   }
@@ -572,11 +590,11 @@
     blockers = [];
     stageTitle.textContent = levelNum === 2 ? "2" : "1";
     score = 0;
-    elapsedSeconds = 0;
+    timeRemaining = LEVEL2_TIME_LIMIT;
     levelComplete = false;
     isPaused = false;
     hudScore.textContent = "0";
-    hudTimer.textContent = "00:00";
+    hudTimer.textContent = formatTime(timeRemaining);
     // Level 1 is a simple training maze with no timer
     if (hudTimerStat) {
       hudTimerStat.classList.toggle("hidden", levelNum === 1);
@@ -606,6 +624,11 @@
 
   // Continue to Level 2 from Level 1 complete screen
   continueLevel2Btn.addEventListener("click", () => {
+    startLevel(2);
+  });
+
+  // Retry Level 2 from Game Over screen
+  retryLevelBtn.addEventListener("click", () => {
     startLevel(2);
   });
 
