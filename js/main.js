@@ -799,8 +799,11 @@
   // Keyboard controls: Escape to navigate back, Arrow/WASD to move player
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      if (currentScreen === "stageScreen") {
+      if (currentScreen === "pauseScreen") {
+        resumeGame();
+      } else if (currentScreen === "stageScreen" || currentScreen === "levelCompleteScreen" || currentScreen === "gameOverScreen") {
         stopLevelLoop();
+        setPhase("ready");
         showScreen("levelScreen");
         audio.startBackgroundBeat(CONFIG.rhythm.bpm);
       } else if (currentScreen !== "homeScreen") {
