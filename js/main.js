@@ -189,6 +189,7 @@
       stageTitle.textContent = level === "2" ? "2" : "1";
       pauseBtn.setAttribute("aria-pressed", "false");
       pauseBtn.textContent = "PAUSE";
+      renderer.setLevel(Number(level));
       showScreen("stageScreen");
       renderer.render();
     });
