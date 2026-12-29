@@ -366,6 +366,38 @@ body {
   border-color: rgba(255, 107, 87, 0.45);
 }
 
+.level-card--locked {
+  opacity: 0.72;
+  filter: grayscale(0.25);
+}
+
+.level-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.level-status {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.level-status--open {
+  background: rgba(156, 123, 255, 0.18);
+  color: var(--cream);
+  border: 1px solid rgba(156, 123, 255, 0.4);
+}
+
+.level-status--locked {
+  background: rgba(255, 246, 229, 0.08);
+  color: var(--cream-muted);
+  border: 1px solid rgba(255, 246, 229, 0.18);
+}
+
 .level-card__tag {
   align-self: flex-start;
   font-size: 0.72rem;

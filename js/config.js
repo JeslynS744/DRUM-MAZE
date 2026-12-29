@@ -18,10 +18,14 @@ window.DrumMaze.CONFIG = {
     beatsPerBar: 4,
   },
   storageKey: "drumMaze.settings",
+  progressKey: "drumMaze.progress",
   defaultSettings: {
     masterEnabled: true,
     drumVolume: 80,
     sfxVolume: 80,
+  },
+  defaultProgress: {
+    level1Completed: false,
   },
   colors: {
     background: "#0b1021",

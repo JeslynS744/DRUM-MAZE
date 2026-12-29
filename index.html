@@ -72,8 +72,11 @@
 
         <div class="level-grid">
           <article class="level-card">
-            <span class="level-card__tag">LEVEL 1</span>
-            <h3>Steady Groove</h3>
+            <div class="level-card__top">
+              <span class="level-card__tag">LEVEL 1</span>
+              <span class="level-status level-status--open">UNLOCKED</span>
+            </div>
+            <h3>Level 1 - Rhythm Training</h3>
             <p class="level-card__desc">
               A smaller, clearer maze with a relaxed tempo and visible path cues so you can learn each drum direction.
             </p>
@@ -82,24 +85,27 @@
               <li>Layout: Simple corridors</li>
               <li>Cues: Audio + visual highlights</li>
             </ul>
-            <button class="btn btn--primary level-select-btn" type="button" data-level="1">
-              ENTER LEVEL 1
+            <button id="level1Btn" class="btn btn--primary level-select-btn" type="button" data-level="1">
+              PLAY LEVEL 1
             </button>
           </article>
 
-          <article class="level-card level-card--hard">
-            <span class="level-card__tag level-card__tag--coral">LEVEL 2</span>
-            <h3>Pulse Labyrinth</h3>
+          <article id="level2Card" class="level-card level-card--hard level-card--locked">
+            <div class="level-card__top">
+              <span class="level-card__tag level-card__tag--coral">LEVEL 2</span>
+              <span id="level2Status" class="level-status level-status--locked">LOCKED</span>
+            </div>
+            <h3>Level 2 - Rhythm Challenge</h3>
             <p class="level-card__desc">
-              A larger, trickier maze with a faster tempo and tighter rhythm windows that rely more closely on the drum cues.
+              A larger, trickier maze with a faster tempo and tighter rhythm windows. Complete Level 1 to unlock.
             </p>
             <ul class="level-card__meta">
               <li>Tempo: 120 BPM</li>
               <li>Layout: Branching dead ends</li>
               <li>Cues: Faster drum patterns</li>
             </ul>
-            <button class="btn btn--secondary level-select-btn" type="button" data-level="2">
-              ENTER LEVEL 2
+            <button id="level2Btn" class="btn btn--secondary level-select-btn" type="button" data-level="2" disabled>
+              LOCKED
             </button>
           </article>
         </div>

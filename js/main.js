@@ -23,6 +23,9 @@
   const sfxVolumeValue = document.getElementById("sfxVolumeValue");
   const resetSettingsBtn = document.getElementById("resetSettingsBtn");
   const settingsStatus = document.getElementById("settingsStatus");
+  const level2Card = document.getElementById("level2Card");
+  const level2Status = document.getElementById("level2Status");
+  const level2Btn = document.getElementById("level2Btn");
 
   canvas.width = CONFIG.canvas.width;
   canvas.height = CONFIG.canvas.height;
@@ -85,9 +88,43 @@
     if (message) settingsStatus.textContent = message;
   }
 
+  function loadProgress() {
+    const defaults = CONFIG.defaultProgress;
+    try {
+      const raw = localStorage.getItem(CONFIG.progressKey);
+      if (!raw) return { ...defaults };
+      const parsed = JSON.parse(raw);
+      return {
+        level1Completed: Boolean(parsed.level1Completed),
+      };
+    } catch {
+      return { ...defaults };
+    }
+  }
+
+  function saveProgress(nextProgress) {
+    try {
+      localStorage.setItem(CONFIG.progressKey, JSON.stringify(nextProgress));
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  }
+
+  function renderProgressUI() {
+    const unlocked = progress.level1Completed;
+    level2Card.classList.toggle("level-card--locked", !unlocked);
+    level2Btn.disabled = !unlocked;
+    level2Btn.textContent = unlocked ? "PLAY LEVEL 2" : "LOCKED";
+    level2Status.textContent = unlocked ? "UNLOCKED" : "LOCKED";
+    level2Status.classList.toggle("level-status--open", unlocked);
+    level2Status.classList.toggle("level-status--locked", !unlocked);
+  }
+
   let settings = loadSettings();
+  let progress = loadProgress();
   audio.applySettings(settings);
   renderSettingsUI();
+  renderProgressUI();
   renderer.render();
 
   function showScreen(screenId) {
@@ -97,18 +134,30 @@
     currentScreen = screenId;
   }
 
-  async function ensureAudio() {
-    if (state.audioReady) return true;
+  async function ensureAudio(bpm = CONFIG.rhythm.bpm) {
     const ready = await audio.init();
     state.audioReady = ready;
     if (ready) {
       audio.applySettings(settings);
-      statusText.textContent = "Audio ready — select a level to preview";
+      audio.startBackgroundBeat(bpm);
+      statusText.textContent = "Audio active — follow the beat!";
     } else {
       statusText.textContent = "Could not initialize Web Audio";
     }
     return ready;
   }
+
+  async function handleButtonClick(bpm) {
+    await ensureAudio(bpm);
+    audio.playSfx("click");
+  }
+
+  // Play click SFX + unlock background beat on any button click
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest("button");
+    if (!btn || btn.id === "masterSoundToggle") return;
+    handleButtonClick();
+  });
 
   // Home buttons
   playBtn.addEventListener("click", () => showScreen("levelScreen"));
@@ -119,16 +168,24 @@
   document.querySelectorAll("[data-nav]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.getAttribute("data-nav");
-      if (target && screens[target]) showScreen(target);
+      if (target && screens[target]) {
+        showScreen(target);
+        if (target === "homeScreen" || target === "levelScreen") {
+          audio.startBackgroundBeat(CONFIG.rhythm.bpm);
+        }
+      }
     });
   });
 
-  // Level selection buttons (opens canvas scaffold placeholder)
+  // Level selection buttons (opens canvas scaffold placeholder with level tempo)
   document.querySelectorAll(".level-select-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const level = btn.getAttribute("data-level");
-      await ensureAudio();
-      stageTitle.textContent = `LEVEL ${level}`;
+      if (level === "2" && !progress.level1Completed) return;
+      const levelBpm = level === "2" ? 120 : 90;
+      await ensureAudio(levelBpm);
+      audio.playSfx("click");
+      stageTitle.textContent = level === "2" ? "LEVEL 2 - RHYTHM CHALLENGE" : "LEVEL 1 - RHYTHM TRAINING";
       showScreen("stageScreen");
       renderer.render();
     });
@@ -137,10 +194,12 @@
   // Settings controls
   masterSoundToggle.addEventListener("click", async () => {
     await ensureAudio();
+    const nextEnabled = !settings.masterEnabled;
     updateSettings(
-      { masterEnabled: !settings.masterEnabled },
-      !settings.masterEnabled ? "Master sound muted." : "Master sound enabled."
+      { masterEnabled: nextEnabled },
+      nextEnabled ? "Master sound enabled." : "Master sound muted."
     );
+    if (nextEnabled) audio.playSfx("click");
   });
 
   drumVolumeSlider.addEventListener("input", () => {
@@ -162,8 +221,10 @@
     if (event.key !== "Escape") return;
     if (currentScreen === "stageScreen") {
       showScreen("levelScreen");
+      audio.startBackgroundBeat(CONFIG.rhythm.bpm);
     } else if (currentScreen !== "homeScreen") {
       showScreen("homeScreen");
+      audio.startBackgroundBeat(CONFIG.rhythm.bpm);
     }
   });
 })();
