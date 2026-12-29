@@ -7,6 +7,7 @@
     howToPlayScreen: document.getElementById("howToPlayScreen"),
     settingsScreen: document.getElementById("settingsScreen"),
     stageScreen: document.getElementById("stageScreen"),
+    levelCompleteScreen: document.getElementById("levelCompleteScreen"),
   };
 
   const canvas = document.getElementById("mazeCanvas");
@@ -16,10 +17,15 @@
   const stageTitle = document.getElementById("stageTitle");
   const hudScore = document.getElementById("hudScore");
   const hudTimer = document.getElementById("hudTimer");
+  const hudTimerStat = hudTimer.closest(".hud__stat");
   const cueBar = document.getElementById("cueBar");
   const cueFeedback = document.getElementById("cueFeedback");
   const pauseBtn = document.getElementById("pauseBtn");
   const statusText = document.getElementById("statusText");
+  const completeTitle = document.getElementById("completeTitle");
+  const completeSubtitle = document.getElementById("completeSubtitle");
+  const completeScore = document.getElementById("completeScore");
+  const continueLevel2Btn = document.getElementById("continueLevel2Btn");
 
   const masterSoundToggle = document.getElementById("masterSoundToggle");
   const drumVolumeSlider = document.getElementById("drumVolumeSlider");
@@ -334,15 +340,26 @@
     stopHudTimer();
     clearCueTimers();
 
-    if (currentLevel === 1 && !progress.level1Completed) {
-      progress = { ...progress, level1Completed: true };
-      saveProgress(progress);
-      renderProgressUI();
-      cueFeedback.textContent = "Level 1 Complete! Level 2 unlocked!";
+    completeScore.textContent = String(score);
+
+    if (currentLevel === 1) {
+      if (!progress.level1Completed) {
+        progress = { ...progress, level1Completed: true };
+        saveProgress(progress);
+        renderProgressUI();
+      }
+      completeTitle.textContent = "LEVEL 1 COMPLETED!";
+      completeSubtitle.textContent = "Level 2 - Rhythm Challenge is now unlocked!";
+      continueLevel2Btn.classList.remove("hidden");
     } else {
-      cueFeedback.textContent = `Level ${currentLevel} Complete! Score: ${score}`;
+      completeTitle.textContent = `LEVEL ${currentLevel} COMPLETED!`;
+      completeSubtitle.textContent = "Great rhythm! You finished the maze.";
+      continueLevel2Btn.classList.add("hidden");
     }
+
     audio.playCue("kick", 1);
+    audio.startBackgroundBeat(CONFIG.rhythm.bpm);
+    showScreen("levelCompleteScreen");
   }
 
   function tryMove(dCol, dRow) {
@@ -456,34 +473,49 @@
     });
   });
 
+  async function startLevel(levelNum) {
+    if (levelNum === 2 && !progress.level1Completed) return;
+    currentLevel = levelNum;
+    const levelBpm = levelNum === 2 ? 120 : 90;
+    await ensureAudio(levelBpm);
+    audio.playSfx("click");
+
+    stopLevelLoop();
+    blockers = [];
+    stageTitle.textContent = levelNum === 2 ? "2" : "1";
+    score = 0;
+    elapsedSeconds = 0;
+    levelComplete = false;
+    isPaused = false;
+    hudScore.textContent = "0";
+    hudTimer.textContent = "00:00";
+    // Level 1 is a simple training maze with no timer
+    if (hudTimerStat) {
+      hudTimerStat.classList.toggle("hidden", levelNum === 1);
+    }
+    pauseBtn.setAttribute("aria-pressed", "false");
+    pauseBtn.textContent = "PAUSE";
+    cueFeedback.textContent = "Listen for the drum cue...";
+
+    renderer.setLevel(currentLevel);
+    showScreen("stageScreen");
+    resetPlayerToStart();
+    if (levelNum !== 1) {
+      startHudTimer();
+    }
+    scheduleNextCue(500);
+  }
+
   // Level selection buttons
   document.querySelectorAll(".level-select-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const level = btn.getAttribute("data-level");
-      if (level === "2" && !progress.level1Completed) return;
-      currentLevel = Number(level);
-      const levelBpm = level === "2" ? 120 : 90;
-      await ensureAudio(levelBpm);
-      audio.playSfx("click");
-
-      stopLevelLoop();
-      stageTitle.textContent = level === "2" ? "2" : "1";
-      score = 0;
-      elapsedSeconds = 0;
-      levelComplete = false;
-      isPaused = false;
-      hudScore.textContent = "0";
-      hudTimer.textContent = "00:00";
-      pauseBtn.setAttribute("aria-pressed", "false");
-      pauseBtn.textContent = "PAUSE";
-      cueFeedback.textContent = "Listen for the drum cue...";
-
-      renderer.setLevel(currentLevel);
-      showScreen("stageScreen");
-      resetPlayerToStart();
-      startHudTimer();
-      scheduleNextCue(500);
+    btn.addEventListener("click", () => {
+      startLevel(Number(btn.getAttribute("data-level")));
     });
+  });
+
+  // Continue to Level 2 from Level 1 complete screen
+  continueLevel2Btn.addEventListener("click", () => {
+    startLevel(2);
   });
 
   // Pause button toggle
