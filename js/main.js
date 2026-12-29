@@ -210,11 +210,29 @@
     renderer.render(playerVisual);
   }
 
-  function canMoveTo(col, row) {
+  // Active blocker objects on the grid (empty for now; Level 2 hazards/lives come later)
+  let blockers = [];
+
+  function getCellInteraction(col, row) {
     const grid = renderer.grid;
-    if (row < 0 || row >= grid.length) return false;
-    if (col < 0 || col >= grid[row].length) return false;
-    return grid[row][col] !== window.DrumMaze.CELL.WALL;
+    if (row < 0 || row >= grid.length || col < 0 || col >= grid[row].length) {
+      return "boundary";
+    }
+    if (grid[row][col] === window.DrumMaze.CELL.WALL) {
+      return "wall";
+    }
+    if (blockers.some((b) => b.col === col && b.row === row)) {
+      return "blocker";
+    }
+    if (grid[row][col] === window.DrumMaze.CELL.EXIT) {
+      return "exit";
+    }
+    return "ok";
+  }
+
+  function canMoveTo(col, row) {
+    const interaction = getCellInteraction(col, row);
+    return interaction === "ok" || interaction === "exit";
   }
 
   function pickNextCueDirection() {
@@ -349,8 +367,21 @@
 
     const targetCol = playerGrid.col + dCol;
     const targetRow = playerGrid.row + dRow;
-    if (!canMoveTo(targetCol, targetRow)) {
+    const interaction = getCellInteraction(targetCol, targetRow);
+
+    if (interaction === "boundary") {
       audio.playSfx("error");
+      flashCueBar("cue-bar--wrong", "Blocked: maze boundary!");
+      return;
+    }
+    if (interaction === "wall") {
+      audio.playSfx("error");
+      flashCueBar("cue-bar--wrong", "Blocked: wall ahead!");
+      return;
+    }
+    if (interaction === "blocker") {
+      audio.playSfx("error");
+      flashCueBar("cue-bar--wrong", "Blocked by obstacle!");
       return;
     }
 
@@ -358,7 +389,7 @@
     awaitingInput = false;
     score += 10;
     hudScore.textContent = String(score);
-    flashCueBar("cue-bar--good", "Nice!");
+    flashCueBar("cue-bar--good", interaction === "exit" ? "Reached EXIT!" : "Nice!");
 
     const fromCol = playerGrid.col;
     const fromRow = playerGrid.row;
@@ -366,8 +397,7 @@
     playerGrid = { col: targetCol, row: targetRow };
 
     animatePlayerMove(fromCol, fromRow, targetCol, targetRow, () => {
-      const cell = renderer.grid[targetRow][targetCol];
-      if (cell === window.DrumMaze.CELL.EXIT) {
+      if (interaction === "exit") {
         handleLevelComplete();
       } else {
         scheduleNextCue(420);
