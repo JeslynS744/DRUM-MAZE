@@ -51,5 +51,32 @@ window.DrumMaze.LEVELS = {
       [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1],
       [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     ],
+    // Predefined fair & predictable ping-pong patrol paths on open path cells
+    blockers: [
+      {
+        id: "b1",
+        path: [
+          { col: 1, row: 3 },
+          { col: 6, row: 3 },
+        ],
+        speed: 1.6, // cells per second
+      },
+      {
+        id: "b2",
+        path: [
+          { col: 5, row: 5 },
+          { col: 8, row: 5 },
+        ],
+        speed: 1.4,
+      },
+      {
+        id: "b3",
+        path: [
+          { col: 3, row: 9 },
+          { col: 10, row: 9 },
+        ],
+        speed: 2.0,
+      },
+    ],
   },
 };

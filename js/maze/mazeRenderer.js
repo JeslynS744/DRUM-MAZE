@@ -182,9 +182,43 @@ class MazeRenderer {
     ctx.restore();
   }
 
-  render(playerPos) {
+  drawBlockers(blockers) {
+    if (!blockers || blockers.length === 0) return;
+    const { cellW, cellH } = this.getMetrics();
+    const ctx = this.ctx;
+
+    blockers.forEach((b) => {
+      const cx = (b.col + 0.5) * cellW;
+      const cy = (b.row + 0.5) * cellH;
+      const r = Math.min(cellW, cellH) * 0.3;
+
+      ctx.save();
+      // Subtle glow
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.25, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(156, 123, 255, 0.28)";
+      ctx.fill();
+
+      // Rotating-diamond hazard body
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = "#6e3ff3";
+      ctx.strokeStyle = "#fff6e5";
+      ctx.lineWidth = Math.max(1.5, r * 0.14);
+      ctx.fillRect(-r * 0.72, -r * 0.72, r * 1.44, r * 1.44);
+      ctx.strokeRect(-r * 0.72, -r * 0.72, r * 1.44, r * 1.44);
+
+      // Inner coral core
+      ctx.fillStyle = "#ff6b57";
+      ctx.fillRect(-r * 0.26, -r * 0.26, r * 0.52, r * 0.52);
+      ctx.restore();
+    });
+  }
+
+  render(playerPos, blockers) {
     this.clear();
     this.drawMaze();
+    this.drawBlockers(blockers);
     this.drawPlayer(playerPos || this.findStartCell());
   }
 }

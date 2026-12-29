@@ -199,6 +199,7 @@
   function stopLevelLoop() {
     clearCueTimers();
     stopHudTimer();
+    stopBlockerLoop();
     awaitingInput = false;
     activeCueDirection = null;
     highlightCueChip(null);
@@ -216,8 +217,71 @@
     renderer.render(playerVisual);
   }
 
-  // Active blocker objects on the grid (empty for now; Level 2 hazards/lives come later)
+  // Active blocker objects on the grid (empty for Level 1; animated patrols in Level 2)
   let blockers = [];
+  let blockerFrameId = null;
+  let lastBlockerTick = 0;
+
+  function initBlockersForLevel(levelNum) {
+    stopBlockerLoop();
+    const defs = levelNum === 2 ? (renderer.level.blockers || []) : [];
+    blockers = defs.map((d) => ({
+      id: d.id,
+      start: d.path[0],
+      end: d.path[1],
+      speed: d.speed,
+      progress: 0, // 0..1 along start->end
+      dir: 1,
+      col: d.path[0].col,
+      row: d.path[0].row,
+    }));
+  }
+
+  function stopBlockerLoop() {
+    if (blockerFrameId) {
+      cancelAnimationFrame(blockerFrameId);
+      blockerFrameId = null;
+    }
+    lastBlockerTick = 0;
+  }
+
+  function startBlockerLoop() {
+    stopBlockerLoop();
+    if (blockers.length === 0) return;
+
+    function tick(now) {
+      if (currentScreen !== "stageScreen" || levelComplete) {
+        blockerFrameId = null;
+        return;
+      }
+
+      if (!lastBlockerTick) lastBlockerTick = now;
+      const dt = Math.min(0.05, (now - lastBlockerTick) / 1000);
+      lastBlockerTick = now;
+
+      if (!isPaused) {
+        blockers.forEach((b) => {
+          const dist = Math.hypot(b.end.col - b.start.col, b.end.row - b.start.row) || 1;
+          b.progress += (b.speed * dt * b.dir) / dist;
+          if (b.progress >= 1) {
+            b.progress = 1;
+            b.dir = -1;
+          } else if (b.progress <= 0) {
+            b.progress = 0;
+            b.dir = 1;
+          }
+          b.col = b.start.col + (b.end.col - b.start.col) * b.progress;
+          b.row = b.start.row + (b.end.row - b.start.row) * b.progress;
+        });
+
+        renderer.render(playerVisual, blockers);
+      }
+
+      blockerFrameId = requestAnimationFrame(tick);
+    }
+
+    blockerFrameId = requestAnimationFrame(tick);
+  }
 
   function getCellInteraction(col, row) {
     const grid = renderer.grid;
@@ -227,7 +291,7 @@
     if (grid[row][col] === window.DrumMaze.CELL.WALL) {
       return "wall";
     }
-    if (blockers.some((b) => b.col === col && b.row === row)) {
+    if (blockers.some((b) => Math.round(b.col) === col && Math.round(b.row) === row)) {
       return "blocker";
     }
     if (grid[row][col] === window.DrumMaze.CELL.EXIT) {
@@ -335,7 +399,7 @@
 
       playerVisual.col = moveAnim.fromCol + (moveAnim.toCol - moveAnim.fromCol) * eased;
       playerVisual.row = moveAnim.fromRow + (moveAnim.toRow - moveAnim.fromRow) * eased;
-      renderer.render(playerVisual);
+      renderer.render(playerVisual, blockers);
 
       if (t < 1) {
         animFrameId = requestAnimationFrame(step);
@@ -522,10 +586,13 @@
     cueFeedback.textContent = "Listen for the drum cue...";
 
     renderer.setLevel(currentLevel);
+    initBlockersForLevel(currentLevel);
     showScreen("stageScreen");
     resetPlayerToStart();
+    renderer.render(playerVisual, blockers);
     if (levelNum !== 1) {
       startHudTimer();
+      startBlockerLoop();
     }
     scheduleNextCue(500);
   }
