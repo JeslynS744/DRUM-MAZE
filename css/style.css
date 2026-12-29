@@ -745,6 +745,10 @@ kbd {
   font-size: 0.9rem;
 }
 
+.hide-hints .cue-chip__dir {
+  display: none;
+}
+
 .cue-feedback {
   width: 100%;
   text-align: center;

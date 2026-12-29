@@ -434,8 +434,10 @@
     awaitingInput = true;
     const cue = audio.playDirectionCue(dir);
     highlightCueChip(cue);
-    const arrow = DIR_DELTAS[dir].arrow;
-    cueFeedback.textContent = `Match ${String(cue || "").toUpperCase()} ${arrow}`;
+    const label = String(cue || "").toUpperCase();
+    cueFeedback.textContent = currentLevel === 2
+      ? `Match ${label}`
+      : `Match ${label} ${DIR_DELTAS[dir].arrow}`;
   }
 
   function flashCueBar(className, message) {
@@ -531,8 +533,10 @@
     if (direction !== activeCueDirection) {
       audio.playSfx("error");
       const expectedCue = String(CONFIG.directionCues[activeCueDirection] || "").toUpperCase();
-      const expectedArrow = DIR_DELTAS[activeCueDirection].arrow;
-      flashCueBar("cue-bar--wrong", `Wrong key! Follow ${expectedCue} ${expectedArrow}`);
+      const hintText = currentLevel === 2
+        ? `Wrong key! Follow ${expectedCue}`
+        : `Wrong key! Follow ${expectedCue} ${DIR_DELTAS[activeCueDirection].arrow}`;
+      flashCueBar("cue-bar--wrong", hintText);
       return;
     }
 
@@ -662,6 +666,10 @@
     if (hudLivesStat) {
       hudLivesStat.classList.toggle("hidden", levelNum === 1);
     }
+    // Hide on-screen direction arrow hints during Level 2 (keep visible in Level 1)
+    if (cueBar) {
+      cueBar.classList.toggle("hide-hints", levelNum === 2);
+    }
     pauseBtn.setAttribute("aria-pressed", "false");
     pauseBtn.textContent = "PAUSE";
     cueFeedback.textContent = "Listen for the drum cue...";
@@ -709,7 +717,10 @@
       awaitingInput = true;
       const cue = audio.playDirectionCue(activeCueDirection);
       highlightCueChip(cue);
-      cueFeedback.textContent = `Match ${String(cue || "").toUpperCase()} ${DIR_DELTAS[activeCueDirection].arrow}`;
+      const label = String(cue || "").toUpperCase();
+      cueFeedback.textContent = currentLevel === 2
+        ? `Match ${label}`
+        : `Match ${label} ${DIR_DELTAS[activeCueDirection].arrow}`;
     } else {
       scheduleNextCue(350);
     }
