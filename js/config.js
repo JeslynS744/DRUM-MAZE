@@ -17,6 +17,12 @@ window.DrumMaze.CONFIG = {
     bpm: 100,
     beatsPerBar: 4,
   },
+  storageKey: "drumMaze.settings",
+  defaultSettings: {
+    masterEnabled: true,
+    drumVolume: 80,
+    sfxVolume: 80,
+  },
   colors: {
     background: "#0b1021",
     gridLine: "#1b244c",

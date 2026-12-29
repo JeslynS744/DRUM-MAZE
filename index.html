@@ -171,30 +171,36 @@
         <div class="settings-list">
           <div class="setting-row">
             <div>
-              <strong>Drum Audio Cues</strong>
-              <p class="setting-row__sub">Initialize Web Audio API sound engine</p>
+              <strong>Master Sound</strong>
+              <p class="setting-row__sub">Mute or unmute all game audio</p>
             </div>
-            <button id="audioToggle" class="btn btn--primary btn--sm" type="button">ENABLE</button>
+            <button id="masterSoundToggle" class="btn btn--primary btn--sm" type="button" aria-pressed="true">ON</button>
           </div>
 
-          <div class="setting-row">
-            <div>
-              <strong>Visual Beat Guide</strong>
-              <p class="setting-row__sub">Show subtle pulse indicators on screen</p>
+          <div class="setting-row setting-row--slider">
+            <div class="setting-row__top">
+              <label for="drumVolumeSlider"><strong>Drum Volume</strong></label>
+              <span id="drumVolumeValue" class="setting-value">80%</span>
             </div>
-            <span class="pill">ON</span>
+            <input id="drumVolumeSlider" class="slider" type="range" min="0" max="100" step="1" value="80" />
           </div>
 
-          <div class="setting-row">
-            <div>
-              <strong>Control Scheme</strong>
-              <p class="setting-row__sub">Arrow keys &amp; WASD enabled</p>
+          <div class="setting-row setting-row--slider">
+            <div class="setting-row__top">
+              <label for="sfxVolumeSlider"><strong>Sound-Effects Volume</strong></label>
+              <span id="sfxVolumeValue" class="setting-value">80%</span>
             </div>
-            <span class="pill">KEYBOARD</span>
+            <input id="sfxVolumeSlider" class="slider" type="range" min="0" max="100" step="1" value="80" />
           </div>
         </div>
 
-        <p class="panel-note">Additional volume and tempo controls will be added with gameplay.</p>
+        <div class="settings-actions">
+          <button id="resetSettingsBtn" class="btn btn--secondary btn--sm" type="button">RESET TO DEFAULT</button>
+        </div>
+
+        <p id="settingsStatus" class="panel-note" role="status" aria-live="polite">
+          Preferences are saved automatically in your browser.
+        </p>
       </div>
     </section>
 
