@@ -623,8 +623,8 @@
     if (ready) {
       audio.applySettings(settings);
       audio.startBackgroundBeat(bpm);
-      statusText.textContent = "Audio active — follow the beat!";
-    } else {
+      if (statusText) statusText.textContent = "Audio active — follow the beat!";
+    } else if (statusText) {
       statusText.textContent = "Could not initialize Web Audio";
     }
     return ready;
