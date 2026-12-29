@@ -2,7 +2,9 @@
  * Shared configuration constants for Drum Maze.
  * Gameplay logic will consume these values in later steps.
  */
-export const CONFIG = {
+window.DrumMaze = window.DrumMaze || {};
+
+window.DrumMaze.CONFIG = {
   canvas: {
     width: 640,
     height: 480,
@@ -16,9 +18,9 @@ export const CONFIG = {
     beatsPerBar: 4,
   },
   colors: {
-    background: "#0b0d12",
-    gridLine: "#1e2330",
-    label: "#8b95ab",
-    accent: "#f59e0b",
+    background: "#0b1021",
+    gridLine: "#1b244c",
+    label: "#fff6e5",
+    accent: "#ff6b57",
   },
 };

@@ -2,7 +2,9 @@
  * Web Audio API engine scaffold for Drum Maze.
  * Handles AudioContext initialization and defines stub methods for drum cues.
  */
-export class AudioEngine {
+window.DrumMaze = window.DrumMaze || {};
+
+class AudioEngine {
   constructor() {
     this.ctx = null;
     this.isReady = false;
@@ -31,7 +33,8 @@ export class AudioEngine {
    */
   playCue(type) {
     if (!this.isReady) return;
-    // Placeholder: no sound synthesis yet.
     console.debug(`[AudioEngine] playCue stub called: ${type}`);
   }
 }
+
+window.DrumMaze.AudioEngine = AudioEngine;

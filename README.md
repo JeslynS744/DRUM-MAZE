@@ -25,12 +25,4 @@ DRUM-MAZE/
 
 ## Running Locally
 
-Because the project uses ES modules (`<script type="module">`), serve the folder over a local HTTP server rather than opening `index.html` via `file://`.
-
-For example, with Python:
-
-```bash
-python -m http.server 8000
-```
-
-Then open <http://localhost:8000> in your browser.
+Simply open `index.html` directly in any modern web browser (no Python or local server required).

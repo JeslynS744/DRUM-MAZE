@@ -1,20 +1,21 @@
-import { CONFIG } from "../config.js";
-
 /**
  * HTML5 Canvas renderer scaffold for the Drum Maze.
  * Draws a neutral background grid and placeholder message (no gameplay yet).
  */
-export class MazeRenderer {
+window.DrumMaze = window.DrumMaze || {};
+
+class MazeRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.cols = CONFIG.maze.cols;
-    this.rows = CONFIG.maze.rows;
+    this.config = window.DrumMaze.CONFIG;
+    this.cols = this.config.maze.cols;
+    this.rows = this.config.maze.rows;
   }
 
   clear() {
     const { width, height } = this.canvas;
-    this.ctx.fillStyle = CONFIG.colors.background;
+    this.ctx.fillStyle = this.config.colors.background;
     this.ctx.fillRect(0, 0, width, height);
   }
 
@@ -23,7 +24,7 @@ export class MazeRenderer {
     const cellW = width / this.cols;
     const cellH = height / this.rows;
 
-    this.ctx.strokeStyle = CONFIG.colors.gridLine;
+    this.ctx.strokeStyle = this.config.colors.gridLine;
     this.ctx.lineWidth = 1;
 
     for (let c = 0; c <= this.cols; c++) {
@@ -45,13 +46,13 @@ export class MazeRenderer {
 
   drawPlaceholder() {
     const { width, height } = this.canvas;
-    this.ctx.fillStyle = CONFIG.colors.label;
+    this.ctx.fillStyle = this.config.colors.label;
     this.ctx.font = "16px system-ui, -apple-system, sans-serif";
     this.ctx.textAlign = "center";
     this.ctx.textBaseline = "middle";
     this.ctx.fillText("Drum Maze Canvas Ready", width / 2, height / 2 - 12);
 
-    this.ctx.fillStyle = CONFIG.colors.accent;
+    this.ctx.fillStyle = this.config.colors.accent;
     this.ctx.font = "13px system-ui, -apple-system, sans-serif";
     this.ctx.fillText("Gameplay not implemented yet", width / 2, height / 2 + 14);
   }
@@ -62,3 +63,5 @@ export class MazeRenderer {
     this.drawPlaceholder();
   }
 }
+
+window.DrumMaze.MazeRenderer = MazeRenderer;
