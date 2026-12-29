@@ -19,6 +19,8 @@
   const hudScore = document.getElementById("hudScore");
   const hudTimer = document.getElementById("hudTimer");
   const hudTimerStat = hudTimer.closest(".hud__stat");
+  const hudLivesStat = document.getElementById("hudLivesStat");
+  const hudLives = document.getElementById("hudLives");
   const cueBar = document.getElementById("cueBar");
   const cueFeedback = document.getElementById("cueFeedback");
   const pauseBtn = document.getElementById("pauseBtn");
@@ -153,7 +155,10 @@
   let hudTimerInterval = null;
   let timeRemaining = 60;
   let score = 0;
+  let lives = 3;
+  let invulnerableUntil = 0;
   const LEVEL2_TIME_LIMIT = 60;
+  const LEVEL2_MAX_LIVES = 3;
 
   const DIR_DELTAS = {
     up: { dCol: 0, dRow: -1, arrow: "↑" },
@@ -191,13 +196,49 @@
     }
   }
 
-  function handleGameOver() {
+  function renderLives() {
+    if (!hudLives) return;
+    const filled = "♥".repeat(Math.max(0, lives));
+    const empty = "♡".repeat(Math.max(0, LEVEL2_MAX_LIVES - lives));
+    hudLives.textContent = filled + empty;
+  }
+
+  function handleGameOver(reason = "You ran out of time before reaching the exit!") {
     levelComplete = true;
     stopLevelLoop();
     gameOverScore.textContent = String(score);
+    const subtitle = document.querySelector("#gameOverScreen .tagline");
+    if (subtitle) subtitle.textContent = reason;
     audio.playSfx("error");
     audio.startBackgroundBeat(CONFIG.rhythm.bpm);
     showScreen("gameOverScreen");
+  }
+
+  function loseLife(reasonText) {
+    if (currentLevel !== 2 || levelComplete) return;
+    const now = performance.now();
+    if (now < invulnerableUntil) return; // count only one life per collision
+
+    invulnerableUntil = now + 900;
+    lives = Math.max(0, lives - 1);
+    renderLives();
+    audio.playSfx("error");
+
+    if (lives <= 0) {
+      handleGameOver("You ran out of lives!");
+      return;
+    }
+
+    // Briefly recover player at safe start position
+    const safeCell = renderer.findStartCell();
+    playerGrid = { ...safeCell };
+    playerVisual = { ...safeCell };
+    lastGrid = null;
+    renderer.render(playerVisual, blockers);
+
+    flashCueBar("cue-bar--wrong", `${reasonText} ${lives} ${lives === 1 ? "life" : "lives"} left!`);
+    awaitingInput = false;
+    scheduleNextCue(500);
   }
 
   function startHudTimer() {
@@ -292,6 +333,14 @@
         });
 
         renderer.render(playerVisual, blockers);
+
+        // Live moving-blocker collision with player in Level 2
+        if (
+          currentLevel === 2 &&
+          blockers.some((b) => Math.round(b.col) === playerGrid.col && Math.round(b.row) === playerGrid.row)
+        ) {
+          loseLife("Hit by blocker!");
+        }
       }
 
       blockerFrameId = requestAnimationFrame(tick);
@@ -497,13 +546,21 @@
       return;
     }
     if (interaction === "wall") {
-      audio.playSfx("error");
-      flashCueBar("cue-bar--wrong", "Blocked: wall ahead!");
+      if (currentLevel === 2) {
+        loseLife("Hit a wall!");
+      } else {
+        audio.playSfx("error");
+        flashCueBar("cue-bar--wrong", "Blocked: wall ahead!");
+      }
       return;
     }
     if (interaction === "blocker") {
-      audio.playSfx("error");
-      flashCueBar("cue-bar--wrong", "Blocked by obstacle!");
+      if (currentLevel === 2) {
+        loseLife("Hit by blocker!");
+      } else {
+        audio.playSfx("error");
+        flashCueBar("cue-bar--wrong", "Blocked by obstacle!");
+      }
       return;
     }
 
@@ -591,13 +648,19 @@
     stageTitle.textContent = levelNum === 2 ? "2" : "1";
     score = 0;
     timeRemaining = LEVEL2_TIME_LIMIT;
+    lives = LEVEL2_MAX_LIVES;
+    invulnerableUntil = 0;
+    renderLives();
     levelComplete = false;
     isPaused = false;
     hudScore.textContent = "0";
     hudTimer.textContent = formatTime(timeRemaining);
-    // Level 1 is a simple training maze with no timer
+    // Level 1 is a simple training maze with no timer and no life limit
     if (hudTimerStat) {
       hudTimerStat.classList.toggle("hidden", levelNum === 1);
+    }
+    if (hudLivesStat) {
+      hudLivesStat.classList.toggle("hidden", levelNum === 1);
     }
     pauseBtn.setAttribute("aria-pressed", "false");
     pauseBtn.textContent = "PAUSE";
